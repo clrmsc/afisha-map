@@ -74,6 +74,9 @@ export function parseListPage(html) {
   if (!widget) return { events: [], pagesCount: 1 };
   const pagesCount = widget.Pager?.PagesCount || 1;
   const events = (widget.Items || [])
+    // Афиша оборачивает карточку в { Tile: {...}, Type: 'CreationTile' };
+    // разворачиваем Tile (со старым форматом тоже работает).
+    .map((it) => it.Tile || it)
     .filter((it) => it.Type === 'Exhibition')
     .map(mapItem)
     .filter(Boolean);
