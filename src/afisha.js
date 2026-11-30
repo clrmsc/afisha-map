@@ -118,6 +118,10 @@ export async function scrapeAll({ delayMs = REQUEST_DELAY_MS, log = () => {} } =
   const all = [...events];
   log(`страница 1/${limit}: +${events.length}`);
 
+  // Афиша server-side рендерит только первые страницы, дальше Items пустой
+  // (остальное подгружается динамически). Останавливаемся на двух подряд
+  // пустых страницах, чтобы не делать бесполезные запросы.
+  let emptyStreak = 0;
   for (let p = 2; p <= limit; p++) {
     await sleep(delayMs);
     try {
@@ -125,6 +129,11 @@ export async function scrapeAll({ delayMs = REQUEST_DELAY_MS, log = () => {} } =
       const r = parseListPage(html);
       all.push(...r.events);
       log(`страница ${p}/${limit}: +${r.events.length}`);
+      emptyStreak = r.events.length === 0 ? emptyStreak + 1 : 0;
+      if (emptyStreak >= 2) {
+        log(`дальше страницы пустые — останавливаюсь на ${p}`);
+        break;
+      }
     } catch (e) {
       log(`страница ${p}/${limit}: ошибка — ${e.message}`);
     }
