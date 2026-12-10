@@ -83,6 +83,14 @@ export async function build({ log = console.log } = {}) {
     e.photos = d?.photos || (e.image ? [e.image] : []);
   }
 
+  // Защита: если парсинг ничего не дал (сбой сети, заглушка антибота,
+  // смена разметки) — НЕ затираем прошлые хорошие данные нулём.
+  // Карта продолжит показывать последние удачно собранные выставки.
+  if (withCoords === 0 && fs.existsSync(EVENTS_FILE)) {
+    log('! Собрано 0 выставок с координатами — оставляю прошлый events.json без изменений.');
+    return loadJson(EVENTS_FILE, null);
+  }
+
   const out = {
     generatedAt: new Date().toISOString(),
     listPath: process.env.LIST_PATH || '/msk/schedule_exhibition/na-segodnya/',
